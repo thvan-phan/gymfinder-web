@@ -16,6 +16,7 @@ if (!$t) {
 $user = gf_current_user();
 $isAdminUser = $user && (($user['role'] ?? '') === 'admin');
 $canFavorite = !$isAdminUser; // Guest vẫn thấy tim (soft-gate login); admin ẩn
+$canViewContact = (bool) $user; // Guest: soft-gate, không render SĐT
 $canReview = $user && !$isAdminUser;
 $msg = '';
 $msgType = 'info';
@@ -293,7 +294,7 @@ require dirname(__DIR__, 2) . '/includes/header.php';
                         data-name="<?= gf_h($t['full_name']) ?>"
                         data-avatar="<?= gf_h($t['avatar'] ?? '') ?>"
                         data-subtitle="<?= gf_h(($detailSpecLabel !== '' ? $detailSpecLabel : ($t['specialty_name'] ?? '')) . (!empty($t['district_name']) ? ' • ' . gf_place_name((string) $t['district_name']) : '')) ?>"
-                        data-phone="<?= gf_h($t['phone'] ?? '') ?>">
+                        data-phone="<?= $canViewContact ? gf_h((string) ($t['phone'] ?? '')) : '' ?>">
                         <i class="fa-solid fa-phone me-2"></i><?= gf_h(gf_t('Liên hệ')) ?>
                     </button>
                     <hr class="text-secondary opacity-25 my-4"><div class="d-flex align-items-center"><i class="fa-solid fa-shield-halved text-success me-3 fs-4"></i><div><div class="fw-bold small"><?= gf_h(gf_t('Thông tin hồ sơ')) ?></div><div class="text-secondary" style="font-size:12px"><?= gf_h(gf_t('Được cung cấp bởi GYMFINDER')) ?></div></div></div>

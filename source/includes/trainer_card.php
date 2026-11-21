@@ -64,23 +64,9 @@ $heart = $isFav ? '<i class="fa-solid fa-heart text-danger"></i>' : '<i class="f
                 <?php endif; ?>
             </div>
         </div>
-        <p class="text-secondary small text-center mb-4 flex-grow-1" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;"><?= gf_h(gf_t((string) ($trainer['bio'] ?? ''))) ?></p>
-        <div class="d-flex gap-2 mt-auto position-relative" style="z-index:2;">
-            <a href="<?= gf_h($href) ?>" class="btn btn-outline-secondary flex-grow-1 py-2 fw-semibold" style="font-size:14px;border-radius:8px;"><?= gf_h(gf_t('Xem hồ sơ')) ?></a>
-            <?php
-            $trainerAvatar = !empty($trainer['avatar']) ? $trainer['avatar'] : gf_avatar($trainer['avatar_url'] ?? null, (int)($trainer['id'] ?? 0), $trainer['full_name'] ?? '');
-            $trainerSubtitle = ($cardSpecLabel !== '' ? $cardSpecLabel : ($trainer['specialty_name'] ?? '')) . (!empty($trainer['district_name']) ? ' • ' . gf_place_name((string) $trainer['district_name']) : '');
-            ?>
-            <button type="button" class="btn btn-primary flex-grow-1 py-2 fw-semibold btn-global-contact"
-                data-type="trainer"
-                data-type-label="<?= gf_h(gf_t('Huấn luyện viên cá nhân')) ?>"
-                data-name="<?= gf_h($trainer['full_name'] ?? '') ?>"
-                data-avatar="<?= gf_h($trainerAvatar) ?>"
-                data-subtitle="<?= gf_h($trainerSubtitle) ?>"
-                data-phone="<?= gf_h($trainer['phone'] ?? '') ?>"
-                style="font-size:14px;border-radius:8px;">
-                <i class="fa-solid fa-phone me-1"></i> <?= gf_h(gf_t('Liên hệ')) ?>
-            </button>
+        <p class="text-secondary small text-center mb-3 flex-grow-1" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;"><?= gf_h(gf_t((string) ($trainer['bio'] ?? ''))) ?></p>
+        <div class="mt-auto pt-3 border-top position-relative" style="z-index:2;">
+            <a href="<?= gf_h($href) ?>" class="btn btn-outline-primary w-100 rounded-3 py-2 fw-semibold" style="font-size:13px;"><?= gf_h(gf_t('Xem hồ sơ')) ?></a>
         </div>
     </div>
 </div>

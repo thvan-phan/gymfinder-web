@@ -12,7 +12,7 @@ GYMFINDER là nền tảng **tra cứu và đánh giá** — người dùng tự
 
 | Vai trò   | Quyền chính                                                                                           |
 | --------- | ----------------------------------------------------------------------------------------------------- |
-| **Guest** | Xem nội dung công khai; tìm kiếm/lọc phòng tập & PT; xem chi tiết và đánh giá đã duyệt; hỏi Trợ lý AI |
+| **Guest** | Xem nội dung công khai; tìm kiếm/lọc phòng tập & PT; xem chi tiết và đánh giá đã duyệt; hỏi Trợ lý AI; soft-gate yêu thích / Liên hệ |
 | **User**  | Thêm quyền Guest; hồ sơ cá nhân; yêu thích; gửi/sửa/xóa đánh giá của mình; lưu phiên chat AI          |
 | **Admin** | Dashboard; quản lý phòng tập, PT, danh mục; mời Admin; khóa/mở khóa user; kiểm duyệt đánh giá         |
 
@@ -26,9 +26,9 @@ GYMFINDER là nền tảng **tra cứu và đánh giá** — người dùng tự
 - Đăng nhập / đăng ký Google OAuth (khi đã cấu hình)
 - Quên mật khẩu OTP qua email (3 bước: email → OTP 5 phút → mật khẩu mới)
 - Tìm kiếm / lọc / sắp xếp phòng tập & PT (gồm lọc theo **đặc điểm** phòng tập)
-- Chi tiết gym/PT + modal liên hệ (tự gọi/sao chép SĐT)
+- Chi tiết gym/PT + modal liên hệ (đã đăng nhập: gọi/sao chép SĐT)
 - Yêu thích, hồ sơ, đánh giá có kiểm duyệt
-- Soft-gate Guest trên yêu thích/hồ sơ (CTA đăng nhập, không redirect cứng)
+- Soft-gate Guest: yêu thích / hồ sơ / Liên hệ → `#authRequiredModal` (CTA đăng nhập); Guest không nhận `data-phone`
 - Trợ lý AI (widget + `/ai/chat`) — **Groq**, gợi ý theo catalog DB
 - Chuyển ngôn ngữ VI/EN
 
@@ -83,7 +83,7 @@ GYMFINDER là nền tảng **tra cứu và đánh giá** — người dùng tự
 
 ## Trợ lý AI (Groq)
 
-Luồng gợi ý: PHP parse hints từ câu hỏi → lấy catalog gym/HLV active từ CSDL → gọi **Groq** → model trả JSON (`reply`, `gym_ids`, `trainer_ids`) → PHP chỉ nhận id có trong catalog rồi hiện card.
+Luồng gợi ý: PHP parse hints từ câu hỏi → lấy catalog gym/HLV active từ CSDL (tối đa ~25) → gọi **Groq** → model trả JSON (`reply`, `gym_ids`, `trainer_ids`) → PHP chỉ nhận id có trong catalog, **tối đa 5 card**/loại. Hỏi “liệt kê hết” vẫn chỉ gợi ý chọn lọc; xem đủ danh sách ở trang Tìm phòng tập / HLV.
 
 Cấu hình trong `source/.env` (mẫu: `source/.env.example`):
 

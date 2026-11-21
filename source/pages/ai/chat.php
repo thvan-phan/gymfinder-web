@@ -91,7 +91,7 @@ require dirname(__DIR__, 2) . '/includes/header.php';
         <?php else: ?>
             <div class="gf-ai-persist-cta alert alert-light border mb-2">
                 <i class="fa-solid fa-clock text-primary me-1"></i>
-                <?= gf_h(gf_t('Guest: lịch sử tạm trong tab hiện tại (widget và trang chat dùng chung); đóng tab sẽ mất.')) ?>
+                <?= gf_h(gf_t('Khách: lịch sử tạm trong tab hiện tại (widget và trang chat dùng chung); đóng tab sẽ mất.')) ?>
                 <span class="mx-1">·</span>
                 <strong><?= gf_h(gf_t('Đăng nhập')) ?></strong> <?= gf_h(gf_t('để lưu nhiều phiên và mở lại sau.')) ?>
                 <a href="<?= gf_h($loginUrl) ?>" class="alert-link ms-1"><?= gf_h(gf_t('Đăng nhập')) ?></a>
@@ -264,7 +264,7 @@ require dirname(__DIR__, 2) . '/includes/header.php';
                     <?php if ($canPersist): ?>
                         <?= gf_h(gf_t('Đã đăng nhập · tối đa 30 lượt/phiên · lưu tới 20 phiên')) ?>
                     <?php else: ?>
-                        <?= gf_h(gf_t('Guest: lịch sử tạm trong phiên trình duyệt · Đăng nhập để lưu lâu dài')) ?>
+                        <?= gf_h(gf_t('Khách: lịch sử tạm trong phiên trình duyệt · Đăng nhập để lưu lâu dài')) ?>
                     <?php endif; ?>
                 </p>
             </div>

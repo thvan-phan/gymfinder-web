@@ -14,6 +14,7 @@ if (!$gym) {
 $user = gf_current_user();
 $isAdminUser = $user && (($user['role'] ?? '') === 'admin');
 $canFavorite = !$isAdminUser; // Guest vẫn thấy tim (soft-gate login); admin ẩn
+$canViewContact = (bool) $user; // Guest: soft-gate, không render SĐT
 $canReview = $user && !$isAdminUser;
 $msg = '';
 $msgType = 'info';
@@ -219,7 +220,7 @@ require dirname(__DIR__, 2) . '/includes/header.php';
                         data-name="<?= gf_h($gym['name']) ?>"
                         data-avatar="<?= gf_h($gym['cover']) ?>"
                         data-subtitle="<?= gf_h(gf_t((string) ($gym['address'] ?? ($gym['district_name'] ?? '')))) ?>"
-                        data-phone="<?= gf_h($gym['phone'] ?? '') ?>">
+                        data-phone="<?= $canViewContact ? gf_h((string) ($gym['phone'] ?? '')) : '' ?>">
                         <i class="fa-solid fa-phone me-2"></i><?= gf_h(gf_t('Liên hệ')) ?>
                     </button>
                 </div>

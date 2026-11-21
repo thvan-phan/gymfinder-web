@@ -9,7 +9,7 @@ $faqs = [
     ],
     [
         'q' => 'Tôi có đặt lịch hoặc thanh toán trên website được không?',
-        'a' => 'Không. GYMFINDER không đặt lịch, không thu phí tập và không thanh toán online. Sau khi chọn phòng tập hoặc huấn luyện viên, hãy liên hệ trực tiếp bằng số điện thoại được công bố.',
+        'a' => 'Không. GYMFINDER không đặt lịch, không thu phí tập và không thanh toán online. Hãy đăng nhập, mở trang chi tiết rồi bấm Liên hệ để xem số điện thoại công bố và tự gọi hoặc sao chép.',
     ],
     [
         'q' => 'Giá trên trang có phải giá chính thức không?',
@@ -42,6 +42,10 @@ $faqs = [
     [
         'q' => 'Trợ lý AI có nhớ cuộc trò chuyện không?',
         'a' => 'Khách xem lịch sử trong phiên trình duyệt hiện tại. Hội viên đã đăng nhập có thể giữ nhiều phiên, mở lại hoặc xóa; mỗi phiên tối đa 30 lượt và mỗi tài khoản lưu tới 20 phiên.',
+    ],
+    [
+        'q' => 'Tại sao AI không liệt kê hết tất cả phòng tập?',
+        'a' => 'Trợ lý AI chỉ gợi ý chọn lọc (tối đa 5 phòng tập và 5 HLV mỗi lần) để dễ đọc và tránh bịa dữ liệu. Muốn xem đầy đủ theo quận/giá, hãy dùng trang Tìm phòng tập hoặc Tìm huấn luyện viên.',
     ],
     [
         'q' => 'Đổi tiếng Việt và tiếng Anh ở đâu?',

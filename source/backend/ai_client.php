@@ -3,6 +3,11 @@ declare(strict_types=1);
 
 /** AI recommend client — catalog từ DB, model chỉ chọn id. */
 
+/** Số card gym/HLV tối đa mỗi lần trả lời (harness). */
+const GF_AI_RECOMMEND_MAX_IDS = 5;
+/** Kích thước catalog gửi model (pre-filter). */
+const GF_AI_CATALOG_LIMIT = 25;
+
 function gf_ai_config(): array
 {
     return $GLOBALS['GF_CONFIG']['ai'] ?? [];
@@ -586,13 +591,15 @@ function gf_ai_site_knowledge(): array
     $termsUrl = function_exists('gf_url') ? gf_url('pages/legal/terms.php') : '/pages/legal/terms.php';
     $privacyUrl = function_exists('gf_url') ? gf_url('pages/legal/privacy.php') : '/pages/legal/privacy.php';
     $faqUrl = function_exists('gf_url') ? gf_url('pages/legal/faq.php') : '/pages/legal/faq.php';
+    $gymsSearchUrl = function_exists('gf_url') ? gf_url('pages/gyms/search.php') : '/pages/gyms/search.php';
+    $trainersUrl = function_exists('gf_url') ? gf_url('pages/trainers/index.php') : '/pages/trainers/index.php';
 
     return [
         'product' => 'GYMFINDER — website tra cứu & đánh giá phòng tập và HLV (PT) tại TP. Hồ Chí Minh (cập nhật 10/2026).',
         'in_scope' => [
             'Tìm/lọc gym & PT, xem chi tiết, yêu thích, đánh giá có kiểm duyệt',
             'Đăng ký/đăng nhập, quên mật khẩu OTP email, hồ sơ cá nhân',
-            'Trợ lý AI gợi ý gym/PT dựa trên catalog công khai',
+            'Trợ lý AI gợi ý gym/PT dựa trên catalog công khai (không dump toàn bộ danh sách)',
         ],
         'out_of_scope' => [
             'Không đặt lịch / thanh toán online / ví điện tử',
@@ -600,11 +607,15 @@ function gf_ai_site_knowledge(): array
             'Không bản đồ / chỉ đường Google Maps',
             'Không app mobile native (chỉ web responsive)',
         ],
+        'browse_all' => [
+            'AI mỗi lần chỉ gợi ý tối đa ' . GF_AI_RECOMMEND_MAX_IDS . ' gym và ' . GF_AI_RECOMMEND_MAX_IDS . ' HLV (card).',
+            'Muốn xem đầy đủ / liệt kê nhiều kết quả: dùng trang Tìm phòng tập (' . $gymsSearchUrl . ') hoặc Tìm HLV (' . $trainersUrl . ') với bộ lọc quận/giá.',
+        ],
         'terms_summary' => [
             'Áp dụng khi dùng website để tìm gym/PT tại TP.HCM.',
             'Đăng ký cần thông tin trung thực; tự bảo mật mật khẩu; Admin có thể khóa tài khoản vi phạm.',
             'Đánh giá/hồ sơ không spam/xúc phạm; đánh giá có trạng thái chờ duyệt / đã duyệt / từ chối.',
-            'Thông tin gym/PT mang tính tham khảo — liên hệ trực tiếp phòng tập/HLV để xác nhận giá, lịch, điều kiện.',
+            'Thông tin gym/PT mang tính tham khảo. Cần đăng nhập rồi bấm Liên hệ để xem SĐT công bố và xác nhận giá, lịch, điều kiện.',
             'GYMFINDER không chịu trách nhiệm thỏa thuận ngoài nền tảng giữa user và gym/PT.',
             'Chi tiết đầy đủ: ' . $termsUrl,
         ],
@@ -617,10 +628,11 @@ function gf_ai_site_knowledge(): array
             'Chi tiết đầy đủ: ' . $privacyUrl,
         ],
         'faq' => [
-            'Muốn tập: tìm gym/PT trên site → xem chi tiết → tự liên hệ qua SĐT/thông tin công bố.',
+            'Muốn tập: tìm gym/PT → mở chi tiết → đăng nhập → bấm Liên hệ để xem SĐT, gọi hoặc sao chép.',
             'Gửi đánh giá: cần đăng nhập; đánh giá mới chờ Admin duyệt mới công khai.',
             'Quên mật khẩu: dùng luồng OTP email trên trang quên mật khẩu.',
             'Gym/PT tạm ẩn không hiện công khai (kể cả trong gợi ý AI).',
+            'Hỏi “liệt kê hết / toàn bộ”: AI chỉ gợi ý tối đa ' . GF_AI_RECOMMEND_MAX_IDS . ' mục; xem đủ danh sách tại ' . $gymsSearchUrl . ' / ' . $trainersUrl . '.',
             'Trang hỏi đáp: ' . $faqUrl,
         ],
     ];
@@ -663,11 +675,12 @@ function gf_ai_recommend_gyms(string $userMessage): array
     $trainerCatalog = [];
     $usedFallbackCatalog = false;
 
+    $catalogLimit = GF_AI_CATALOG_LIMIT;
     if (!empty($hints['want_gym'])) {
-        $gymCatalog = gf_ai_catalog_gyms(20, $gymFilters);
+        $gymCatalog = gf_ai_catalog_gyms($catalogLimit, $gymFilters);
         // Filter quá chặt → nới dần
         if ($gymCatalog === [] && ($hints['district_ids'] !== [] || $hints['max_price'] || $hints['category_keywords'] !== [])) {
-            $gymCatalog = gf_ai_catalog_gyms(20, [
+            $gymCatalog = gf_ai_catalog_gyms($catalogLimit, [
                 'district_ids' => $hints['district_ids'],
                 'max_price' => $hints['max_price'],
             ]);
@@ -679,9 +692,9 @@ function gf_ai_recommend_gyms(string $userMessage): array
     }
 
     if (!empty($hints['want_trainer'])) {
-        $trainerCatalog = gf_ai_catalog_trainers(20, $trainerFilters);
+        $trainerCatalog = gf_ai_catalog_trainers($catalogLimit, $trainerFilters);
         if ($trainerCatalog === [] && ($hints['district_ids'] !== [] || $hints['specialty_keywords'] !== [])) {
-            $trainerCatalog = gf_ai_catalog_trainers(20, [
+            $trainerCatalog = gf_ai_catalog_trainers($catalogLimit, [
                 'district_ids' => $hints['district_ids'],
             ]);
         }
@@ -733,13 +746,14 @@ Bạn là trợ lý tìm phòng tập (gym) và huấn luyện viên cá nhân (
 ## Ràng buộc bắt buộc (harness)
 1. Gợi ý gym/PT: CHỈ dùng id trong catalogs.gyms / catalogs.trainers. Cấm bịa id, tên, giá, rating, chuyên môn.
 2. gym_ids chỉ lấy từ catalogs.gyms; trainer_ids chỉ lấy từ catalogs.trainers. Không trộn id giữa hai loại.
-3. Mỗi mảng tối đa 3 id, không trùng. Có thể một mảng rỗng [].
-4. Không khớp catalog: để mảng tương ứng = [] và giải thích; gợi ý user nêu quận / giá / loại hình / chuyên môn.
-5. Câu hỏi chính sách/FAQ: CHỈ dựa trên site_knowledge (và catalogs nếu cần tên ví dụ). Không bịa điều khoản/chính sách; không tiết lộ mật khẩu, OTP, email user, dữ liệu admin, gym/PT ẩn.
-6. Ngoài phạm vi sản phẩm (đặt lịch, thanh toán, bản đồ, chat với PT, tỉnh khác TP.HCM): từ chối lịch sự theo site_knowledge.out_of_scope; cả hai mảng = [].
-7. Ưu tiên khớp gợi ý: khu vực (district) → giá (gym) / chuyên môn+kinh nghiệm (trainer) → rating cao.
-8. Giá gym là VND/tháng. "dưới 500k" → chọn gym có khoảng giá hợp lý quanh ngưỡng đó.
-9. Không nhắc API/JSON/schema trong reply trừ khi user hỏi.
+3. Mỗi mảng tối đa {MAX_IDS} id, không trùng. Có thể một mảng rỗng [].
+4. User yêu cầu "liệt kê hết / toàn bộ / tất cả": vẫn chỉ chọn tối đa {MAX_IDS} id phù hợp nhất; trong reply giải thích AI chỉ gợi ý chọn lọc và nhắc dùng trang tìm kiếm trong site_knowledge.browse_all (kèm URL nếu có).
+5. Không khớp catalog: để mảng tương ứng = [] và giải thích; gợi ý user nêu quận / giá / loại hình / chuyên môn.
+6. Câu hỏi chính sách/FAQ: CHỈ dựa trên site_knowledge (và catalogs nếu cần tên ví dụ). Không bịa điều khoản/chính sách; không tiết lộ mật khẩu, OTP, email user, dữ liệu admin, gym/PT ẩn.
+7. Ngoài phạm vi sản phẩm (đặt lịch, thanh toán, bản đồ, chat với PT, tỉnh khác TP.HCM): từ chối lịch sự theo site_knowledge.out_of_scope; cả hai mảng = [].
+8. Ưu tiên khớp gợi ý: khu vực (district) → giá (gym) / chuyên môn+kinh nghiệm (trainer) → rating cao / nổi bật.
+9. Giá gym là VND/tháng. "dưới 500k" → chọn gym có khoảng giá hợp lý quanh ngưỡng đó.
+10. Không nhắc API/JSON/schema trong reply trừ khi user hỏi.
 
 ## Output format (bắt buộc)
 - ĐÚNG 1 JSON object, không markdown, không code fence, không text ngoài JSON.
@@ -753,6 +767,7 @@ Bạn là trợ lý tìm phòng tập (gym) và huấn luyện viên cá nhân (
 {"reply":"GYMFINDER chỉ có dữ liệu TP.HCM, chưa hỗ trợ Đà Nẵng.","gym_ids":[],"trainer_ids":[]}
 {"reply":"Theo Chính sách bảo mật, GYMFINDER không bán dữ liệu cá nhân; mật khẩu được lưu dạng băm. Xem đầy đủ tại trang Chính sách bảo mật trên website.","gym_ids":[],"trainer_ids":[]}
 PROMPT;
+    $system = str_replace('{MAX_IDS}', (string) GF_AI_RECOMMEND_MAX_IDS, $system);
     if (function_exists('gf_lang') && gf_lang() === 'en') {
         $system .= "\n\n## Language\nThe visitor is using the English interface. Write reply in clear natural English. Keep the JSON schema and keys. Do not translate gym names or trainer names. Use the place labels from the catalog: District 7, Cu Chi District, Thu Duc City, Ho Chi Minh City. Do not write Quận, Huyện, TP Thủ Đức, or TP.HCM.\n";
     }
@@ -811,8 +826,9 @@ PROMPT;
         $allowedTrainers[(int) $t['id']] = $t;
     }
 
-    $gyms = gf_ai_pick_ids_from_catalog($parsed['gym_ids'] ?? [], $allowedGyms, 3);
-    $trainers = gf_ai_pick_ids_from_catalog($parsed['trainer_ids'] ?? [], $allowedTrainers, 3);
+    $maxIds = GF_AI_RECOMMEND_MAX_IDS;
+    $gyms = gf_ai_pick_ids_from_catalog($parsed['gym_ids'] ?? [], $allowedGyms, $maxIds);
+    $trainers = gf_ai_pick_ids_from_catalog($parsed['trainer_ids'] ?? [], $allowedTrainers, $maxIds);
 
     $suggestRefine = $gyms === [] && $trainers === [] && !gf_ai_is_site_faq_question($userMessage);
 

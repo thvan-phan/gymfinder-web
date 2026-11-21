@@ -48,9 +48,9 @@
             <div class="modal-body text-center p-4 pt-0">
                 <div class="mb-3"><i class="fa-solid fa-lock text-primary opacity-75" style="font-size:48px"></i></div>
                 <h4 class="fw-bold mb-2"><?= gf_h(gf_t('Đăng nhập để tiếp tục')) ?></h4>
-                <p class="text-secondary mb-4"><?= gf_h(gf_t('Bạn cần đăng nhập để lưu phòng tập hoặc huấn luyện viên vào danh sách yêu thích.')) ?></p>
+                <p class="text-secondary mb-4" id="authModalMessage"><?= gf_h(gf_t('Bạn cần đăng nhập để lưu phòng tập hoặc huấn luyện viên vào danh sách yêu thích.')) ?></p>
                 <div class="d-flex gap-2 justify-content-center">
-                    <a href="#" id="authModalLoginBtn" class="btn btn-primary px-4 fw-semibold rounded-pill"><?= gf_h(gf_t('Đăng nhập')) ?></a>
+                    <a href="<?= gf_h(gf_url('pages/auth/login.php')) ?>" id="authModalLoginBtn" class="btn btn-primary px-4 fw-semibold rounded-pill"><?= gf_h(gf_t('Đăng nhập')) ?></a>
                     <button type="button" class="btn btn-outline-secondary px-4 fw-semibold rounded-pill" data-bs-dismiss="modal"><?= gf_h(gf_t('Để sau')) ?></button>
                 </div>
             </div>
@@ -62,6 +62,27 @@
 <script src="<?= gf_h(gf_url('assets/js/form_validate.js')) ?>?v=<?= gf_h((string) @filemtime(dirname(__DIR__) . '/assets/js/form_validate.js')) ?>"></script>
 <?php require __DIR__ . '/ui_feedback.php'; ?>
 <script>
+window.GF_AUTH = {
+    loggedIn: <?= gf_current_user() ? 'true' : 'false' ?>,
+    loginUrl: <?= json_encode(gf_url('pages/auth/login.php'), JSON_UNESCAPED_SLASHES) ?>,
+};
+function gfShowAuthRequired(message, returnTo) {
+    const loginButton = document.getElementById('authModalLoginBtn');
+    const modalElement = document.getElementById('authRequiredModal');
+    const msgEl = document.getElementById('authModalMessage');
+    const loginBase = (window.GF_AUTH && window.GF_AUTH.loginUrl) || '/pages/auth/login.php';
+    const back = returnTo || (window.location.pathname + window.location.search + window.location.hash);
+    if (msgEl && message) msgEl.textContent = message;
+    if (loginButton) {
+        loginButton.href = `${loginBase}?redirect=${encodeURIComponent(back)}`;
+    }
+    if (modalElement && window.bootstrap?.Modal) {
+        window.bootstrap.Modal.getOrCreateInstance(modalElement).show();
+        return true;
+    }
+    window.location.href = `${loginBase}?redirect=${encodeURIComponent(back)}`;
+    return false;
+}
 document.querySelectorAll('.js-favorite-toggle').forEach((form) => {
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
@@ -89,14 +110,10 @@ document.querySelectorAll('.js-favorite-toggle').forEach((form) => {
 
             if (response.status === 401) {
                 const returnTo = form.querySelector('[name="redirect"]')?.value || window.location.pathname;
-                const loginButton = document.getElementById('authModalLoginBtn');
-                const modalElement = document.getElementById('authRequiredModal');
-                if (loginButton && modalElement && window.bootstrap?.Modal) {
-                    loginButton.href = `${form.dataset.loginUrl}?redirect=${encodeURIComponent(returnTo)}`;
-                    window.bootstrap.Modal.getOrCreateInstance(modalElement).show();
-                } else {
-                    window.location.href = `${form.dataset.loginUrl}?redirect=${encodeURIComponent(returnTo)}`;
-                }
+                gfShowAuthRequired(
+                    gfT('Bạn cần đăng nhập để lưu phòng tập hoặc huấn luyện viên vào danh sách yêu thích.'),
+                    returnTo
+                );
                 return;
             }
             if (!response.ok) {
@@ -175,6 +192,13 @@ document.querySelectorAll('.js-favorite-toggle').forEach((form) => {
         e.preventDefault();
         e.stopPropagation();
 
+        if (!(window.GF_AUTH && window.GF_AUTH.loggedIn)) {
+            gfShowAuthRequired(
+                gfT('Bạn cần đăng nhập để xem số điện thoại liên hệ của phòng tập hoặc huấn luyện viên.')
+            );
+            return;
+        }
+
         resetCopyFeedback();
 
         const name = (btn.dataset.name || gfT('Thông tin liên hệ')).trim();
@@ -184,7 +208,6 @@ document.querySelectorAll('.js-favorite-toggle').forEach((form) => {
         const subtitle = (btn.dataset.subtitle || '').trim();
         let phone = (btn.dataset.phone || '').trim();
 
-        // Kiểm tra loại bỏ null/undefined
         if (phone.toLowerCase() === 'null' || phone.toLowerCase() === 'undefined') {
             phone = '';
         }
