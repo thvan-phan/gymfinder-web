@@ -263,7 +263,7 @@ function gf_admin_save_trainer(array $d, ?int $id): array
 
 
 /**
- * Xóa HLV khi không còn phòng tập liên kết (gym_trainers trống).
+ * Xóa cứng HLV: gỡ liên kết phòng tập / chuyên môn và dữ liệu phụ rồi xóa.
  * @return array{ok:bool,error?:string,http?:int,code?:string,id?:int}
  */
 function gf_admin_delete_trainer(int $id): array
@@ -281,20 +281,6 @@ function gf_admin_delete_trainer(int $id): array
             return ['ok' => false, 'http' => 404, 'code' => 'NOT_FOUND', 'error' => 'Không tìm thấy huấn luyện viên.'];
         }
 
-        $linked = $pdo->prepare('SELECT COUNT(*) FROM gym_trainers WHERE trainer_id=?');
-        $linked->execute([$id]);
-        $gymCount = (int) $linked->fetchColumn();
-        if ($gymCount > 0) {
-            $pdo->rollBack();
-            return [
-                'ok' => false,
-                'http' => 422,
-                'code' => 'BUSINESS_RULE',
-                'error' => 'Không thể xóa: còn ' . $gymCount . ' phòng tập đang liên kết với HLV này. Hãy gỡ phòng tập khỏi hồ sơ hoặc dùng Tạm ẩn.',
-            ];
-        }
-
-        // trainer_specialties / gym_trainers: ON DELETE RESTRICT — gỡ trước khi xóa HLV
         $pdo->prepare('DELETE FROM trainer_specialties WHERE trainer_id=?')->execute([$id]);
         $pdo->prepare('DELETE FROM gym_trainers WHERE trainer_id=?')->execute([$id]);
         $pdo->prepare('DELETE FROM favorites WHERE trainer_id=?')->execute([$id]);

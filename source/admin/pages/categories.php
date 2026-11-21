@@ -89,19 +89,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 gf_admin_catalog_redirect('categories', $on ? 'shown' : 'hidden');
             }
             if ($action === 'delete' && $id > 0) {
-                $st = gf_pdo()->prepare('SELECT COUNT(*) FROM gym_categories WHERE category_id=?');
-                $st->execute([$id]);
-                $used = (int) $st->fetchColumn();
-                if ($used > 0) {
-                    throw new RuntimeException(
-                        'Không thể xóa: còn ' . $used . ' phòng tập đang gắn loại này. Hãy gỡ danh mục khỏi các phòng tập hoặc dùng Ẩn.'
-                    );
-                }
                 $exists = gf_pdo()->prepare('SELECT id FROM categories WHERE id=?');
                 $exists->execute([$id]);
                 if (!$exists->fetchColumn()) {
                     throw new RuntimeException('Không tìm thấy loại phòng tập.');
                 }
+                gf_pdo()->prepare('DELETE FROM gym_categories WHERE category_id=?')->execute([$id]);
                 gf_pdo()->prepare('DELETE FROM categories WHERE id=?')->execute([$id]);
                 gf_admin_catalog_redirect('categories', 'deleted');
             }
@@ -140,39 +133,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             if ($action === 'delete' && $id > 0) {
                 if ($table === 'specialties') {
-                    // The N–N table is canonical; include the legacy FK while older rows migrate.
-                    $st = gf_pdo()->prepare('SELECT COUNT(*) FROM trainers t WHERE t.specialty_id=? OR EXISTS (SELECT 1 FROM trainer_specialties ts WHERE ts.trainer_id=t.id AND ts.specialty_id=?)');
-                    $st->execute([$id, $id]);
-                    $used = (int) $st->fetchColumn();
-                    if ($used > 0) {
-                        throw new RuntimeException('Không thể xóa: còn ' . $used . ' huấn luyện viên đang dùng chuyên môn này.');
-                    }
+                    gf_pdo()->prepare('DELETE FROM trainer_specialties WHERE specialty_id=?')->execute([$id]);
+                    gf_pdo()->prepare('UPDATE trainers SET specialty_id=NULL WHERE specialty_id=?')->execute([$id]);
                 } elseif ($table === 'amenities') {
-                    $st = gf_pdo()->prepare('SELECT COUNT(*) FROM gym_amenities WHERE amenity_id=?');
-                    $st->execute([$id]);
-                    $used = (int) $st->fetchColumn();
-                    if ($used > 0) {
-                        throw new RuntimeException('Không thể xóa: còn ' . $used . ' phòng tập đang gắn tiện ích này.');
-                    }
+                    gf_pdo()->prepare('DELETE FROM gym_amenities WHERE amenity_id=?')->execute([$id]);
                 } elseif ($table === 'features') {
-                    $st = gf_pdo()->prepare('SELECT COUNT(*) FROM gym_features WHERE feature_id=?');
-                    $st->execute([$id]);
-                    $used = (int) $st->fetchColumn();
-                    if ($used > 0) {
-                        throw new RuntimeException('Không thể xóa: còn ' . $used . ' phòng tập đang gắn đặc điểm này.');
-                    }
+                    gf_pdo()->prepare('DELETE FROM gym_features WHERE feature_id=?')->execute([$id]);
                 } elseif ($table === 'districts') {
+                    // Khu vực là FK bắt buộc — vẫn chặn khi đang dùng.
                     $st = gf_pdo()->prepare('SELECT COUNT(*) FROM gyms WHERE district_id=?');
                     $st->execute([$id]);
                     $usedGyms = (int) $st->fetchColumn();
                     if ($usedGyms > 0) {
-                        throw new RuntimeException('Không thể xóa: còn ' . $usedGyms . ' phòng tập thuộc khu vực này.');
+                        throw new RuntimeException('Không thể xóa: còn ' . $usedGyms . ' phòng tập thuộc khu vực này. Hãy đổi khu vực của các phòng tập trước.');
                     }
                     $st = gf_pdo()->prepare('SELECT COUNT(*) FROM trainers WHERE district_id=?');
                     $st->execute([$id]);
                     $usedTrainers = (int) $st->fetchColumn();
                     if ($usedTrainers > 0) {
-                        throw new RuntimeException('Không thể xóa: còn ' . $usedTrainers . ' huấn luyện viên gắn khu vực này.');
+                        throw new RuntimeException('Không thể xóa: còn ' . $usedTrainers . ' huấn luyện viên gắn khu vực này. Hãy đổi khu vực trước.');
                     }
                 }
                 gf_pdo()->prepare("DELETE FROM {$table} WHERE id=?")->execute([$id]);
@@ -425,22 +404,9 @@ gf_admin_table_open([
                 <i class="fa-solid <?= $r['is_active'] ? 'fa-eye-slash' : 'fa-eye' ?>"></i>
             </button>
         </form>
-        <?php
-        $catUsed = (int) ($usage[(int) $r['id']] ?? 0);
-        $blocked = $catUsed > 0
-            ? gf_admin_catalog_used_message(
-                'Không thể xóa: còn %d phòng tập đang gắn loại này. Hãy gỡ danh mục khỏi các phòng tập hoặc dùng Ẩn.',
-                'Cannot delete: %d gyms still use this type. Remove it from those gyms, or hide the type instead.',
-                $catUsed
-            )
-            : '';
-        ?>
-        <?php if ($blocked !== ''): ?>
-            <button type="button" class="btn btn-action btn-action-delete is-blocked" title="<?= gf_h($blocked) ?>" aria-label="<?= gf_h($blocked) ?>" data-delete-blocked="<?= gf_h($blocked) ?>"><i class="fa-solid fa-trash"></i></button>
-        <?php else: ?>
         <form method="post" class="d-inline js-confirm-submit"
               data-confirm-title="<?= gf_h(gf_t('Xóa loại phòng tập?')) ?>"
-              data-confirm-message="<?= gf_h(gf_t('Xóa vĩnh viễn loại phòng tập này? Thao tác không hoàn tác.')) ?>"
+              data-confirm-message="<?= gf_h(gf_t('Xóa vĩnh viễn loại phòng tập này? Liên kết với các phòng tập cũng sẽ bị gỡ. Thao tác không hoàn tác.')) ?>"
               data-confirm-label="<?= gf_h(gf_t('Xóa')) ?>"
               data-confirm-danger="1">
             <?= gf_csrf_field() ?>
@@ -448,7 +414,6 @@ gf_admin_table_open([
             <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
             <button type="submit" class="btn btn-action btn-action-delete" title="<?= gf_h(gf_t('Xóa danh mục')) ?>" aria-label="<?= gf_h(gf_t('Xóa danh mục')) ?>"><i class="fa-solid fa-trash"></i></button>
         </form>
-        <?php endif; ?>
     </td>
 </tr>
 <?php endforeach; ?>
@@ -486,37 +451,25 @@ $colspan = count($columns);
     <?php
     $usedCount = (int) ($usage[(int) $r['id']] ?? 0);
     $blocked = '';
-    if ($tab === 'amenities' && $usedCount > 0) {
+    if ($tab === 'districts' && $usedCount > 0) {
         $blocked = gf_admin_catalog_used_message(
-            'Không thể xóa: còn %d phòng tập đang gắn tiện ích này.',
-            'Cannot delete: %d gyms still use this amenity.',
-            $usedCount
-        );
-    } elseif ($tab === 'features' && $usedCount > 0) {
-        $blocked = gf_admin_catalog_used_message(
-            'Không thể xóa: còn %d phòng tập đang gắn đặc điểm này.',
-            'Cannot delete: %d gyms still use this feature.',
-            $usedCount
-        );
-    } elseif ($tab === 'districts' && $usedCount > 0) {
-        $blocked = gf_admin_catalog_used_message(
-            'Không thể xóa: còn %d phòng tập thuộc khu vực này.',
-            'Cannot delete: %d gyms are still in this area.',
+            'Không thể xóa: còn %d phòng tập thuộc khu vực này. Hãy đổi khu vực trước.',
+            'Cannot delete: %d gyms are still in this area. Reassign them first.',
             $usedCount
         );
     } elseif ($tab === 'districts' && (int) ($districtTrainerUsage[(int) $r['id']] ?? 0) > 0) {
         $blocked = gf_admin_catalog_used_message(
-            'Không thể xóa: còn %d huấn luyện viên gắn khu vực này.',
-            'Cannot delete: %d trainers are still linked to this area.',
+            'Không thể xóa: còn %d huấn luyện viên gắn khu vực này. Hãy đổi khu vực trước.',
+            'Cannot delete: %d trainers are still linked to this area. Reassign them first.',
             (int) $districtTrainerUsage[(int) $r['id']]
         );
-    } elseif ($tab === 'specialties' && $usedCount > 0) {
-        $blocked = gf_admin_catalog_used_message(
-            'Không thể xóa: còn %d huấn luyện viên đang dùng chuyên môn này.',
-            'Cannot delete: %d trainers still use this specialty.',
-            $usedCount
-        );
     }
+    $deleteConfirmMsg = match ($tab) {
+        'amenities' => gf_t('Xóa vĩnh viễn tiện ích này? Liên kết với các phòng tập cũng sẽ bị gỡ. Thao tác không hoàn tác.'),
+        'features' => gf_t('Xóa vĩnh viễn đặc điểm này? Liên kết với các phòng tập cũng sẽ bị gỡ. Thao tác không hoàn tác.'),
+        'specialties' => gf_t('Xóa vĩnh viễn chuyên môn này? Liên kết với các HLV cũng sẽ bị gỡ. Thao tác không hoàn tác.'),
+        default => gf_t('Xóa vĩnh viễn mục này? Thao tác không hoàn tác.'),
+    };
     ?>
     <td class="text-end pe-3 text-nowrap">
         <button type="button" class="btn btn-action btn-action-edit" data-bs-toggle="modal" data-bs-target="#catalogEdit<?= (int)$r['id'] ?>" title="<?= gf_h(gf_t('Chỉnh sửa')) ?>" aria-label="<?= gf_h(gf_t('Chỉnh sửa')) ?>"><i class="fa-solid fa-pen"></i></button>
@@ -525,7 +478,7 @@ $colspan = count($columns);
         <?php else: ?>
         <form method="post" class="d-inline js-confirm-submit"
               data-confirm-title="<?= gf_h(gf_t('Xóa mục này?')) ?>"
-              data-confirm-message="<?= gf_h(gf_t('Xóa vĩnh viễn mục này? Thao tác không hoàn tác.')) ?>"
+              data-confirm-message="<?= gf_h($deleteConfirmMsg) ?>"
               data-confirm-label="<?= gf_h(gf_t('Xóa')) ?>"
               data-confirm-danger="1">
             <?= gf_csrf_field() ?>

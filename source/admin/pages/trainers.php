@@ -211,7 +211,7 @@ require dirname(__DIR__, 2) . '/includes/admin_layout.php';
             </div>
             <div class="form-text"><?= gf_h(gf_t('Có thể chọn nhiều chuyên môn; tất cả lựa chọn được lưu trên hồ sơ này.')) ?></div>
         </div>
-        <div class="col-12" data-field id="trainerGymField"><label class="form-label"><?= gf_h(gf_t('Phòng tập liên kết')) ?> <span class="text-secondary fw-normal"><?= gf_h(gf_t('(thêm mới: tối thiểu 1; sửa: có thể gỡ hết để xóa HLV)')) ?></span></label>
+        <div class="col-12" data-field id="trainerGymField"><label class="form-label"><?= gf_h(gf_t('Phòng tập liên kết')) ?> <span class="text-secondary fw-normal"><?= gf_h(gf_t('(thêm mới: tối thiểu 1)')) ?></span></label>
             <div id="trainerGymList" class="border rounded-3 p-3 bg-light" style="max-height:220px;overflow:auto;">
                 <?php foreach ($gyms as $g): ?>
                     <label class="form-check d-flex align-items-center gap-2 mb-2">
@@ -220,7 +220,7 @@ require dirname(__DIR__, 2) . '/includes/admin_layout.php';
                     </label>
                 <?php endforeach; ?>
             </div>
-            <div class="form-text"><?= gf_h(gf_t('Một HLV có thể gắn nhiều phòng tập. Gỡ hết liên kết rồi dùng nút xóa trên danh sách nếu cần xóa cứng.')) ?></div>
+            <div class="form-text"><?= gf_h(gf_t('Một HLV có thể gắn nhiều phòng tập. Xóa HLV sẽ gỡ luôn mọi liên kết phòng tập.')) ?></div>
         </div>
         <div class="col-md-6" data-field><label class="form-label"><?= gf_h(gf_t('Số điện thoại *')) ?></label><input class="form-control admin-input" name="phone" id="trainerPhone" required pattern="^\+?[0-9\s.\-]{9,18}$" data-required-msg="<?= gf_h(gf_t('Vui lòng nhập số điện thoại.')) ?>" data-pattern-msg="<?= gf_h(gf_t('Số điện thoại không hợp lệ (9–14 chữ số).')) ?>" placeholder="<?= gf_h(gf_t('VD: 0901234567')) ?>"></div>
         <div class="col-md-6" data-field><label class="form-label"><?= gf_h(gf_t('Trạng thái *')) ?></label><select class="form-select admin-input" name="status" id="trainerStatus" required><option value="active"><?= gf_h(gf_t('Hoạt động')) ?></option><option value="hidden"><?= gf_h(gf_t('Tạm ẩn')) ?></option></select></div>
@@ -307,16 +307,6 @@ foreach ($rows as $r):
     $linkedGyms = gf_ui_trainer_linked_gyms($r, $gymById);
     $linkedGymIds = gf_ui_trainer_gym_ids($r);
     $gymNames = array_values(array_filter(array_map(static fn ($g) => $g['name'] ?? '', $linkedGyms)));
-    $gymLinked = count($linkedGymIds);
-    $deleteBlocked = $gymLinked > 0
-        ? str_replace(
-            '%d',
-            (string) $gymLinked,
-            gf_lang() === 'en'
-                ? 'Cannot delete: %d gym(s) are still linked to this trainer. Unlink them first, or hide the trainer instead.'
-                : 'Không thể xóa: còn %d phòng tập đang liên kết với HLV này. Hãy gỡ phòng tập khỏi hồ sơ hoặc dùng Tạm ẩn.'
-        )
-        : '';
 ?>
 <tr>
     <td class="text-center text-muted fw-semibold"><?= (int)$r['id'] ?></td>
@@ -366,20 +356,16 @@ foreach ($rows as $r):
                 <button type="submit" class="btn btn-action btn-action-activate" title="<?= gf_h(gf_t('Kích hoạt lại huấn luyện viên')) ?>" aria-label="<?= gf_h(gf_t('Kích hoạt lại huấn luyện viên')) ?>"><i class="fa-solid fa-rotate-left"></i></button>
             <?php endif; ?>
         </form>
-        <?php if ($deleteBlocked !== ''): ?>
-            <button type="button" class="btn btn-action btn-action-delete is-blocked" title="<?= gf_h($deleteBlocked) ?>" aria-label="<?= gf_h($deleteBlocked) ?>" data-delete-blocked="<?= gf_h($deleteBlocked) ?>"><i class="fa-solid fa-trash"></i></button>
-        <?php else: ?>
-            <form method="post" class="d-inline js-confirm-submit"
-                  data-confirm-title="<?= gf_h(gf_t('Xóa huấn luyện viên?')) ?>"
-                  data-confirm-message="<?= gf_h(gf_t('Xóa vĩnh viễn HLV này? Thao tác không hoàn tác.')) ?>"
-                  data-confirm-label="<?= gf_h(gf_t('Xóa')) ?>"
-                  data-confirm-danger="1">
-                <?= gf_csrf_field() ?>
-                <input type="hidden" name="action" value="delete">
-                <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
-                <button type="submit" class="btn btn-action btn-action-delete" title="<?= gf_h(gf_t('Xóa huấn luyện viên')) ?>" aria-label="<?= gf_h(gf_t('Xóa huấn luyện viên')) ?>"><i class="fa-solid fa-trash"></i></button>
-            </form>
-        <?php endif; ?>
+        <form method="post" class="d-inline js-confirm-submit"
+              data-confirm-title="<?= gf_h(gf_t('Xóa huấn luyện viên?')) ?>"
+              data-confirm-message="<?= gf_h(gf_t('Xóa vĩnh viễn HLV này? Liên kết phòng tập, đánh giá và yêu thích liên quan cũng sẽ bị gỡ. Thao tác không hoàn tác.')) ?>"
+              data-confirm-label="<?= gf_h(gf_t('Xóa')) ?>"
+              data-confirm-danger="1">
+            <?= gf_csrf_field() ?>
+            <input type="hidden" name="action" value="delete">
+            <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
+            <button type="submit" class="btn btn-action btn-action-delete" title="<?= gf_h(gf_t('Xóa huấn luyện viên')) ?>" aria-label="<?= gf_h(gf_t('Xóa huấn luyện viên')) ?>"><i class="fa-solid fa-trash"></i></button>
+        </form>
     </td>
 </tr>
 <?php endforeach; ?>

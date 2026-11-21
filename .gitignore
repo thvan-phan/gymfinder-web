@@ -59,3 +59,8 @@ report/uc_user_portal.*
 # Word backup copies
 report/*.bak_*
 report/**/*.bak_*
+
+# Local SQLite runtime DB (do not commit)
+source/database/*.sqlite
+source/database/*.sqlite-*
+

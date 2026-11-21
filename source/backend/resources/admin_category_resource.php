@@ -150,7 +150,7 @@ function gf_admin_save_category(array $d, ?int $id): array
 
 
 /**
- * Admin xóa cứng category khi không còn gym gắn; còn gắn thì báo lỗi.
+ * Admin xóa cứng category: gỡ liên kết gym_categories rồi xóa danh mục.
  */
 function gf_admin_delete_category(int $id): void
 {
@@ -159,16 +159,7 @@ function gf_admin_delete_category(int $id): void
     if (!$st->fetch()) {
         gf_api_error('NOT_FOUND', 'Không tìm thấy danh mục.', 404);
     }
-    $usedSt = gf_pdo()->prepare('SELECT COUNT(*) FROM gym_categories WHERE category_id=?');
-    $usedSt->execute([$id]);
-    $used = (int) $usedSt->fetchColumn();
-    if ($used > 0) {
-        gf_api_error(
-            'CONFLICT',
-            'Không thể xóa: còn ' . $used . ' phòng tập đang gắn loại này. Hãy gỡ danh mục hoặc Ẩn.',
-            409
-        );
-    }
+    gf_pdo()->prepare('DELETE FROM gym_categories WHERE category_id=?')->execute([$id]);
     gf_pdo()->prepare('DELETE FROM categories WHERE id=?')->execute([$id]);
 }
 
