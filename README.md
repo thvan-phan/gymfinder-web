@@ -35,8 +35,8 @@ GYMFINDER là nền tảng **tra cứu và đánh giá** — người dùng tự
 ### Quản trị (Admin Portal)
 
 - Dashboard chỉ số tổng quan
-- Phòng tập / HLV: thêm, sửa, tạm ẩn / kích hoạt lại (soft-hide); xóa cứng khi chưa gắn quan hệ `gym_trainers`; gắn đặc điểm (`features`) cho gym
-- Danh mục: loại phòng tập, chuyên môn, tiện ích, **đặc điểm**, khu vực
+- Phòng tập / HLV: thêm, sửa, tạm ẩn / kích hoạt lại (soft-hide); **xóa cứng phòng tập** chỉ khi hết HLV liên kết (`gym_trainers`); **xóa cứng HLV** được phép ngay (tự gỡ liên kết); gắn đặc điểm (`features`) cho gym
+- Danh mục: loại phòng tập / chuyên môn / tiện ích / **đặc điểm** / khu vực — sửa & xóa cứng (gỡ link); loại phòng tập **không** soft-hide; khu vực chặn xóa khi còn đang dùng
 - Người dùng: khóa / mở khóa; mời Admin (mật khẩu tạm 5 phút + buộc đổi MK)
 - Kiểm duyệt đánh giá: duyệt / từ chối (bắt buộc lý do khi từ chối)
 

@@ -172,7 +172,7 @@ require dirname(__DIR__, 2) . '/includes/admin_layout.php';
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
         <h2 class="fw-bold mb-1 text-dark" style="font-size: 24px; letter-spacing: -0.3px;"><?= gf_h(gf_t('Quản lý huấn luyện viên')) ?></h2>
-        <p class="text-secondary mb-0 small"><?= gf_h(gf_t('Quản lý hồ sơ, chuyên môn, phòng tập liên kết; xóa khi HLV chưa gắn phòng tập nào')) ?></p>
+        <p class="text-secondary mb-0 small"><?= gf_h(gf_t('Quản lý hồ sơ, chuyên môn, phòng tập liên kết; xóa cứng HLV sẽ gỡ luôn liên kết phòng tập')) ?></p>
     </div>
     <button class="btn btn-primary px-3 rounded-3" onclick="trainerModalCreate()" data-bs-toggle="modal" data-bs-target="#trainerCreate"><i class="fa-solid fa-plus me-2"></i><?= gf_h(gf_t('Thêm mới')) ?></button>
 </div>

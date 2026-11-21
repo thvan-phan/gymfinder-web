@@ -1,6 +1,8 @@
 # Screenshots
 screenshots/
 report/screenshots_raw/
+report/screenshots_ui_update/
+report/*.bak_*
 
 # User uploads (runtime files, not committed)
 source/uploads/
