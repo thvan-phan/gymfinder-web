@@ -32,8 +32,6 @@ function gf_admin_catalog_redirect(string $tab, string $flag = ''): void
         'created' => 'Đã thêm thành công.',
         'updated' => 'Đã cập nhật thành công.',
         'deleted' => 'Đã xóa thành công.',
-        'hidden' => 'Đã ẩn danh mục.',
-        'shown' => 'Đã hiện danh mục.',
     ];
     if ($flag !== '' && isset($messages[$flag])) {
         gf_flash($messages[$flag], 'success');
@@ -83,17 +81,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($tab === 'categories') {
         try {
-            if ($action === 'toggle' && $id > 0) {
-                $on = (string) ($_POST['is_active'] ?? '0') === '1';
-                gf_admin_save_category(['is_active' => $on ? 1 : 0], $id);
-                gf_admin_catalog_redirect('categories', $on ? 'shown' : 'hidden');
-            }
             if ($action === 'delete' && $id > 0) {
                 $exists = gf_pdo()->prepare('SELECT id FROM categories WHERE id=?');
                 $exists->execute([$id]);
                 if (!$exists->fetchColumn()) {
                     throw new RuntimeException('Không tìm thấy loại phòng tập.');
                 }
+                // Xóa cứng: gỡ liên kết rồi xóa — không soft-hide loại phòng tập.
                 gf_pdo()->prepare('DELETE FROM gym_categories WHERE category_id=?')->execute([$id]);
                 gf_pdo()->prepare('DELETE FROM categories WHERE id=?')->execute([$id]);
                 gf_admin_catalog_redirect('categories', 'deleted');
@@ -111,11 +105,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($dup->fetchColumn()) {
                 throw new RuntimeException('Tên danh mục đã tồn tại. Vui lòng nhập tên khác.');
             }
+            // Đồng bộ các tab danh mục khác: chỉ Sửa/Xóa — luôn active (không tạm ẩn).
             if ($id > 0) {
                 gf_admin_save_category([
                     'name' => $name,
                     'description' => $description,
-                    'is_active' => isset($_POST['is_active']) ? 1 : 0,
+                    'is_active' => 1,
                 ], $id);
                 gf_admin_catalog_redirect('categories', 'updated');
             }
@@ -227,6 +222,8 @@ $districtTrainerUsage = [];
 $paginationHtml = '';
 
 if ($tab === 'categories') {
+    // Schema còn cột is_active; UI không soft-hide — bật lại bản ghi từng bị ẩn.
+    gf_pdo()->exec('UPDATE categories SET is_active=1 WHERE is_active<>1');
     $catFilters = [
         'limit' => $limit,
         'page'  => $page,
@@ -381,8 +378,7 @@ gf_admin_table_open([
         ['label' => 'TÊN', 'width' => '220px'],
         ['label' => 'MÔ TẢ', 'width' => '320px'],
         ['label' => 'SỐ PHÒNG TẬP', 'width' => '140px', 'align' => 'center'],
-        ['label' => 'TRẠNG THÁI', 'width' => '120px', 'align' => 'center'],
-        ['label' => 'THAO TÁC', 'width' => '160px', 'align' => 'right', 'th_class' => 'text-end pe-3'],
+        ['label' => 'THAO TÁC', 'width' => '120px', 'align' => 'right', 'th_class' => 'text-end pe-3'],
     ],
 ]);
 ?>
@@ -392,18 +388,8 @@ gf_admin_table_open([
     <td><span class="admin-cell-title"><?= gf_h($r['name']) ?></span></td>
     <td><span class="text-secondary"><?= gf_h($r['description'] ?? '—') ?></span></td>
     <td class="text-center text-secondary"><?= (int)($usage[(int)$r['id']] ?? 0) ?> <?= gf_h(gf_t('phòng')) ?></td>
-    <td class="text-center"><span class="admin-badge <?= $r['is_active'] ? 'badge-success' : 'badge-neutral' ?>"><?= gf_h(gf_t($r['is_active'] ? 'Hoạt động' : 'Tạm ẩn')) ?></span></td>
     <td class="text-end pe-3 text-nowrap admin-actions-cell">
         <button type="button" class="btn btn-action btn-action-edit" data-bs-toggle="modal" data-bs-target="#catalogEdit<?= (int)$r['id'] ?>" title="<?= gf_h(gf_t('Chỉnh sửa')) ?>" aria-label="<?= gf_h(gf_t('Chỉnh sửa')) ?>"><i class="fa-solid fa-pen"></i></button>
-        <form method="post" class="d-inline">
-            <?= gf_csrf_field() ?>
-            <input type="hidden" name="action" value="toggle">
-            <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
-            <input type="hidden" name="is_active" value="<?= $r['is_active'] ? '0' : '1' ?>">
-            <button class="btn btn-action <?= $r['is_active'] ? 'btn-action-delete' : 'btn-action-edit' ?>" title="<?= gf_h(gf_t($r['is_active'] ? 'Ẩn danh mục' : 'Hiện danh mục')) ?>" aria-label="<?= gf_h(gf_t($r['is_active'] ? 'Ẩn danh mục' : 'Hiện danh mục')) ?>">
-                <i class="fa-solid <?= $r['is_active'] ? 'fa-eye-slash' : 'fa-eye' ?>"></i>
-            </button>
-        </form>
         <form method="post" class="d-inline js-confirm-submit"
               data-confirm-title="<?= gf_h(gf_t('Xóa loại phòng tập?')) ?>"
               data-confirm-message="<?= gf_h(gf_t('Xóa vĩnh viễn loại phòng tập này? Liên kết với các phòng tập cũng sẽ bị gỡ. Thao tác không hoàn tác.')) ?>"
@@ -421,7 +407,7 @@ gf_admin_table_open([
 gf_admin_table_close([
     'empty'         => empty($rows),
     'empty_message' => 'Không tìm thấy loại phòng tập nào.',
-    'colspan'       => 6,
+    'colspan'       => 5,
     'footer_html'   => $paginationHtml,
 ]);
 ?>
@@ -518,10 +504,6 @@ gf_admin_table_close([
                     <?php if ($tab === 'categories'): ?>
                         <label class="form-label"><?= gf_h(gf_t('Mô tả')) ?></label>
                         <textarea class="form-control admin-input mb-3" name="description" rows="3"><?= gf_h($r['description'] ?? '') ?></textarea>
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" name="is_active" id="category-active-<?= (int)$r['id'] ?>" value="1" <?= !empty($r['is_active']) ? 'checked' : '' ?>>
-                            <label class="form-check-label" for="category-active-<?= (int)$r['id'] ?>"><?= gf_h(gf_t('Đang hoạt động')) ?></label>
-                        </div>
                     <?php endif; ?>
                 </div>
                 <div class="modal-footer border-0">
